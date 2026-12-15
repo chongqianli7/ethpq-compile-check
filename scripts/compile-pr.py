@@ -7,8 +7,11 @@ repo, pr = sys.argv[1], sys.argv[2]
 stack = os.environ.get("STACK", os.path.expanduser("~/stack"))
 
 def get(url):
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
-                                                "User-Agent": "ethpq-compile-check"})
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "ethpq-compile-check"}
+    tok = os.environ.get("GH_TOKEN")  # default read-only Actions token, public data only
+    if tok and "api.github.com" in url:
+        headers["Authorization"] = f"Bearer {tok}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
