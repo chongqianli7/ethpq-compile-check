@@ -9,6 +9,14 @@ if ! command -v lean >/dev/null; then
   curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
 fi
 lean --version
+# Fast path: cache-restored olean trees are enough to compile bundles
+# (compile-pr.py assembles LEAN_PATH itself; no lake build needed).
+if [ -f "$STACK/full-lean/.lake/build/lib/lean/EthLib/Execution/Proofs/FrameTransactions.olean" ] \
+   && [ -f "$STACK/extra-lean/lib/OptimalOTS/Riscv.olean" ] \
+   && [ -f "$STACK/leanvm/formal/Statement/.lake/build/lib/lean/Statement/CostMachine.olean" ]; then
+  echo "STACK_READY_CACHED"
+  exit 0
+fi
 
 clone_pin() { # dir url commit
   if [ ! -d "$1/.git" ]; then

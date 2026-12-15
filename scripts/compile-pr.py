@@ -34,15 +34,17 @@ with open(path, "w") as f:
     if not source.endswith("\n"): f.write("\n")
     f.write(f"\n#print axioms {theorem}\n")
 
-extra = [f"{stack}/extra-lean/lib"] + [
-    f"{stack}/leanvm/formal/{s}/.lake/build/lib/lean"
-    for s in ("fast_fields", "Statement", "common", "lean_xmss", "lean_sphincs", "lean_da")]
+import glob
+lib_dirs = [f"{stack}/extra-lean/lib", f"{stack}/full-lean/.lake/build/lib/lean",
+            f"{stack}/riscv-zkvm/.lake/build/lib/lean"]
+lib_dirs += sorted(glob.glob(f"{stack}/full-lean/.lake/packages/*/.lake/build/lib/lean"))
+lib_dirs += sorted(glob.glob(f"{stack}/leanvm/formal/*/.lake/build/lib/lean"))
+lib_dirs += sorted(glob.glob(os.path.expanduser("~/.elan/toolchains/*/lib/lean")))
 env = dict(os.environ)
 env["PATH"] = os.path.expanduser("~/.elan/bin") + ":" + env.get("PATH", "")
+env["LEAN_PATH"] = ":".join(d for d in lib_dirs if os.path.isdir(d))
 t0 = time.time()
-p = subprocess.run(["lake", "env", "sh", "-c",
-                    'export LEAN_PATH="$LEAN_PATH:' + ":".join(extra) + f'"; lean {path}'],
-                   cwd=f"{stack}/full-lean", env=env, capture_output=True, text=True, timeout=1800)
+p = subprocess.run(["lean", path], env=env, capture_output=True, text=True, timeout=1800)
 dt = time.time() - t0
 out = p.stdout + p.stderr
 print(out[-4000:])
