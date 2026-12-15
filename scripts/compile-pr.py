@@ -27,6 +27,9 @@ print(f"PR {repo}#{pr} head {head_sha[:12]} artifact {arts[0]} theorem {theorem}
 work = "/tmp/bundle-check"; os.makedirs(work, exist_ok=True)
 path = os.path.join(work, "Bundle.lean")
 with open(path, "w") as f:
+    for imp in art.get("imports", []):
+        if f"import {imp}" not in source:
+            f.write(f"import {imp}\n")
     f.write(source)
     if not source.endswith("\n"): f.write("\n")
     f.write(f"\n#print axioms {theorem}\n")
