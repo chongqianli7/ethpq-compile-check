@@ -1,0 +1,46 @@
+name: compile-bundle
+# Compile already-open PR bundles against the pinned ethPQ Lean stack.
+# Public data only: no secrets are referenced; the default token is
+# read-only and only checks out this repo.
+on:
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: 'JSON list, e.g. [{"repo":"MuncleUscles/pq-evm-blueprints","pr":3435}]'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: compile-bundle-${{ inputs.prs }}
+  cancel-in-progress: false
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        item: ${{ fromJSON(inputs.prs) }}
+    name: compile ${{ matrix.item.repo }}#${{ matrix.item.pr }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore stack cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/stack/full-lean/.lake
+            ~/stack/leanvm/formal/fast_fields/.lake
+            ~/stack/leanvm/formal/Statement/.lake
+            ~/stack/leanvm/formal/common/.lake
+            ~/stack/leanvm/formal/lean_xmss/.lake
+            ~/stack/leanvm/formal/lean_sphincs/.lake
+            ~/stack/leanvm/formal/lean_da/.lake
+            ~/stack/riscv-zkvm/.lake
+            ~/stack/extra-lean
+            ~/.elan
+          key: ethpq-stack-v1-lean436-ethlib7e6e4b9-leanvm-b813e679
+      - name: Build pinned stack (incremental on cache hit)
+        run: bash scripts/setup-stack.sh
+      - name: Compile PR bundle + axiom check
+        run: python3 scripts/compile-pr.py "${{ matrix.item.repo }}" "${{ matrix.item.pr }}"
