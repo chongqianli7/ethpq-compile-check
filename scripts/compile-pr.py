@@ -32,6 +32,7 @@ extra = [f"{stack}/extra-lean/lib"] + [
     f"{stack}/leanvm/formal/{s}/.lake/build/lib/lean"
     for s in ("fast_fields", "Statement", "common", "lean_xmss", "lean_sphincs", "lean_da")]
 env = dict(os.environ)
+env["PATH"] = os.path.expanduser("~/.elan/bin") + ":" + env.get("PATH", "")
 t0 = time.time()
 p = subprocess.run(["lake", "env", "sh", "-c",
                     'export LEAN_PATH="$LEAN_PATH:' + ":".join(extra) + f'"; lean {path}'],
