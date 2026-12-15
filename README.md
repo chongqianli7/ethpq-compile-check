@@ -1,14 +1,12 @@
 # ethpq-compile-check
 
-Parallel compile offload for already-open ethPQ PR bundles.
+Parallel Lean compile + axiom check for already-open ethPQ PR bundles.
+No credentials: only the default read-only GITHUB_TOKEN reads public PR
+artifacts. Unpublished drafts are never sent here.
 
-- Trigger: `workflow_dispatch` with a JSON list of `{"repo","pr"}` items;
-  each item compiles in parallel (matrix) against the pinned Lean 4.36
-  stack (EthLib/leanVM/VCVio/QuantumFoundations/PolyFun/CompPoly/
-  OptimalOTS/RiscvZkvm, policy pins), with `actions/cache` on the stack.
-- Input is only the public artifact bundle of an already-open PR.
-- No secrets are referenced. The workflow token is read-only
-  (`permissions: contents: read`) and only checks out this repo.
-  No wallet or portal credentials ever enter Actions.
-- Verdict: PASS only if the source compiles and `#print axioms` stays
-  within propext / Classical.choice / Quot.sound (no sorryAx).
+Trigger:
+gh workflow run compile-bundle.yml --repo chongqianli7/ethpq-compile-check \
+  -f 'prs=[{"repo":"MuncleUscles/pq-theory","pr":1766}]'
+
+First run builds the pinned stack (~50 min) and caches olean trees (3.2GB);
+cache-hit runs finish in ~2-3 min per bundle, matrix-parallel.
